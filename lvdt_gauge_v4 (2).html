@@ -1,0 +1,1768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LVDT Thickness Gauge</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: system-ui,-apple-system,'Segoe UI',sans-serif;
+  background: #7b98b5;
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 24px 12px;
+}
+
+.gauge-card {
+  background: #fff;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 1200px;
+  box-shadow: 0 4px 24px rgba(0,0,0,.10);
+  overflow: hidden;
+  position: relative;
+}
+
+/* HEADER */
+.hdr {
+  background: #303743;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hdr-title {
+  font-size: 30px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: .02em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hdr-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.status-pill {
+  font-size: 15px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 99px;
+  border: 1.5px solid rgba(255,255,255,.5);
+  color: #fff;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  background: rgba(255,255,255,.15);
+}
+
+.status-pill.ok {
+  background: rgba(34,197,94,.3);
+  border-color: rgba(34,197,94,.7);
+}
+
+.status-pill.bad {
+  background: rgba(239,68,68,.3);
+  border-color: rgba(239,68,68,.7);
+}
+
+.menu-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(255,255,255,.4);
+  background: rgba(255,255,255,.12);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.menu-btn:hover {
+  background: rgba(255,255,255,.22);
+}
+
+.menu-line {
+  width: 16px;
+  height: 2px;
+  border-radius: 1px;
+  background: #fff;
+}
+
+/* CONN ROW */
+.conn-row {
+  padding: 9px 20px;
+  background: #f0f5ff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e0e8f5;
+}
+
+.conn-btn {
+  font-size: 15px;
+  font-weight: 700;
+  padding: 5px 14px;
+  border-radius: 99px;
+  border: 1.5px solid #4a7fd4;
+  background: transparent;
+  color: #4a7fd4;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: background .15s;
+}
+
+.conn-btn:hover {
+  background: #e8f0ff;
+}
+
+.conn-btn.connected {
+  border-color: #22c55e;
+  color: #16a34a;
+  background: #f0fdf4;
+}
+
+.demo-chip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 99px;
+  border: 2px solid #d1d5db;
+  background: #fff;
+  color: #6b7280;
+  cursor: pointer;
+}
+
+.demo-chip.on {
+  background: #daffe5;
+  color: #16a34a;
+  border-color: #86efac;
+}
+
+/* PASS/FAIL BANNER */
+.pf-banner {
+  margin: 14px 20px 0;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1.5px solid #e5e7eb;
+  color: #6b7280;
+  background: #f9fafb;
+  transition: all .25s;
+}
+
+.pf-banner.pass {
+  background: #f0fdf4;
+  color: #15803d;
+  border-color: #86efac;
+}
+
+.pf-banner.fail {
+  background: #fef2f2;
+  color: #dc2626;
+  border-color: #fca5a5;
+}
+
+/* MAIN THICKNESS */
+.thickness-block {
+  padding: 18px 20px 10px;
+}
+
+.thickness-label {
+  font-size: 20px;
+  font-weight: 600;
+  color: #9ca3af;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.thickness-value {
+  font-size: 70px;
+  font-weight: 700;
+  font-family: 'Agency FB',monospace;
+  color: #1e293b;
+  line-height: 1;
+  transition: color .2s;
+}
+
+.thickness-value.ok {
+  color: #0a5a27;
+}
+
+.thickness-value.bad {
+  color: #dc2626;
+}
+
+.thickness-unit {
+  font-size: 16px;
+  font-weight: 400;
+  color: #94a3b8;
+  margin-left: 4px;
+}
+
+.um-row {
+  margin-top: 4px;
+  font-size: 14px;
+  color: #64748b;
+  font-family: 'Courier New',monospace;
+  font-weight: 500;
+}
+
+/* SPEC ROWS — editable nominal */
+.specs {
+  padding: 12px 20px;
+}
+
+.spec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.spec-row:last-child {
+  border-bottom: none;
+}
+
+.spec-key {
+  font-size: 14px;
+  color: #374151;
+  font-weight: 400;
+}
+
+.spec-val {
+  font-size: 14px;
+  color: #1e293b;
+  font-weight: 600;
+  font-family: 'Courier New',monospace;
+}
+
+.spec-val.hi {
+  color: #dc2626;
+}
+
+.spec-val.lo {
+  color: #2563eb;
+}
+
+/* inline editable nominal */
+.nom-edit-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nom-inp {
+  width: 72px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: 'Courier New',monospace;
+  color: #1e293b;
+  background: #f0f5ff;
+  border: 1.5px solid #4a7fd4;
+  border-radius: 6px;
+  padding: 2px 6px;
+  text-align: right;
+}
+
+.nom-inp:focus {
+  outline: none;
+  background: #e8f0ff;
+}
+
+/* inline editable tolerance */
+.tol-inp {
+  width: 72px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: 'Courier New',monospace;
+  color: #1e293b;
+  background: #fff8ed;
+  border: 1.5px solid #f59e0b;
+  border-radius: 6px;
+  padding: 2px 6px;
+  text-align: right;
+}
+
+.tol-inp:focus {
+  outline: none;
+  background: #fef3c7;
+}
+
+.nom-unit {
+  font-size: 13px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+/* DIVIDERS */
+.divider {
+  height: 1px;
+  background: #f1f5f9;
+  margin: 0 20px;
+}
+
+.divider-heavy {
+  height: 3px;
+  background: #1e293b;
+  margin: 0 20px;
+}
+
+.divider-accent {
+  height: 2px;
+  background: #f59e0b;
+  margin: 0 20px;
+}
+
+/* RANGE BAR — more visible */
+.range-section {
+  padding: 0 20px 18px;
+}
+
+.range-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #4b5563;
+  margin-bottom: 6px;
+  font-family: 'Courier New',monospace;
+  font-weight: 600;
+}
+
+.range-center-lbl {
+  font-size: 12px;
+  color: #4b5563;
+  font-family: 'Courier New',monospace;
+  font-weight: 600;
+}
+
+.bar-track {
+  height: 14px;
+  border-radius: 7px;
+  background: #dde3ec;
+  position: relative;
+  overflow: visible;
+  border: 1px solid #c8d3e0;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #22c55e, #16a34a);
+  width: 0%;
+  transition: width .2s, background .2s;
+  position: relative;
+  z-index: 2;
+}
+
+.bar-fill.bad {
+  background: linear-gradient(90deg, #f87171, #ef4444);
+}
+
+.tol-zone {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: rgba(37,99,235,.18);
+  border-radius: 5px;
+  z-index: 1;
+  border-left: 2px solid rgba(37,99,235,.45);
+  border-right: 2px solid rgba(37,99,235,.45);
+}
+
+.tol-marker {
+  position: absolute;
+  top: -5px;
+  width: 3px;
+  height: 24px;
+  border-radius: 2px;
+  background: #f59e0b;
+  z-index: 3;
+  box-shadow: 0 0 4px rgba(245,158,11,.5);
+}
+
+/* CHART — improved font clarity */
+.chart-section {
+  padding: 0 20px 14px;
+}
+
+.chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.chart-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #374151;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: #4b5563;
+  font-weight: 600;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 3px;
+}
+
+.chart-wrap {
+  position: relative;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+canvas#chart {
+  display: block;
+  width: 100%;
+  height: 180px;
+}
+
+.chart-clear-btn {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 99px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #4b5563;
+  cursor: pointer;
+}
+
+.chart-clear-btn:hover {
+  background: #f1f5f9;
+}
+
+/* LOG */
+.log-section {
+  padding: 0 20px 12px;
+}
+
+.log-lbl {
+  font-size: 10px;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  margin-bottom: 5px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.log {
+  font-size: 10px;
+  font-family: 'Courier New',monospace;
+  color: #94a3b8;
+  height: 60px;
+  overflow-y: auto;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 5px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ll {
+  padding: 1px 0;
+  border-bottom: .5px solid #f1f5f9;
+}
+
+.ll.ok {
+  color: #15803d;
+}
+
+.ll.bad {
+  color: #dc2626;
+}
+
+.ll.info {
+  color: #2563eb;
+}
+
+/* STATUS BAR */
+.status-bar {
+  padding: 7px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #9ca3af;
+  border-top: 1px solid #f1f5f9;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f59e0b;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.dot.ok {
+  background: #22c55e;
+}
+
+.dot.bad {
+  background: #ef4444;
+}
+
+@keyframes pulse {
+  0%,100%{opacity: 1;}
+  50% {opacity: .2;}
+}
+.dot.pulse {
+  animation: pulse 1s infinite;
+}
+
+/* MENU OVERLAY + PANEL */
+.menu-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.35);
+  z-index: 100;
+}
+
+.menu-overlay.open {
+  display: block;
+}
+
+.menu-panel {
+  position: fixed;
+  top: 0;
+  right: -340px;
+  width: 320px;
+  max-width: 94vw;
+  height: 100%;
+  background: #fff;
+  box-shadow: -4px 0 24px rgba(0,0,0,.15);
+  z-index: 101;
+  transition: right .25s cubic-bezier(.4,0,.2,1);
+  overflow-y: auto;
+}
+
+.menu-panel.open {
+  right: 0;
+}
+
+.menu-panel-hdr {
+  background: #4a7fd4;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.menu-panel-hdr span {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.close-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(255,255,255,.4);
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.menu-sec {
+  padding: 16px 20px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.menu-sec-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #9ca3af;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ENLARGED field-group labels */
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.field-group label {
+  font-size: 14px;
+  color: #1e293b;
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+
+.field-inp {
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 14px;
+  font-family: 'Courier New',monospace;
+  padding: 8px 12px;
+  width: 100%;
+}
+
+.field-inp:focus {
+  outline: none;
+  border-color: #4a7fd4;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.cal-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.cal-btn {
+  padding: 12px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 10px;
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  color: #374151;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  transition: all .15s;
+}
+
+.cal-btn:hover {
+  background: #f0f5ff;
+  border-color: #4a7fd4;
+}
+
+.cal-btn:active {
+  transform: scale(.97);
+}
+
+.cal-btn.set {
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+
+.cal-btn.set .cb-lbl {
+  color: #15803d;
+}
+
+.cb-lbl {
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+}
+
+.cb-sub {
+  font-size: 10px;
+  color: #9ca3af;
+}
+
+.cal-btn.set .cb-sub {
+  color: #4ade80;
+}
+
+.cal-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #6b7280;
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: #f8fafc;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+
+.reset-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.outline-btn {
+  flex: 1;
+  padding: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 8px;
+  border: 1.5px solid #e2e8f0;
+  background: #fff;
+  color: #374151;
+  cursor: pointer;
+}
+
+.outline-btn:hover {
+  background: #f1f5f9;
+}
+
+.outline-btn.danger:hover {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #dc2626;
+}
+
+.sound-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+}
+
+.toggle-switch {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.toggle-track {
+  position: absolute;
+  inset: 0;
+  background: #d1d5db;
+  border-radius: 11px;
+  transition: .2s;
+}
+
+.toggle-switch input:checked+.toggle-track {
+  background: #4a7fd4;
+}
+
+.toggle-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: .2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,.2);
+  pointer-events: none;
+}
+
+.toggle-switch input:checked~.toggle-thumb {
+  left: 21px;
+}
+
+.big-btn {
+  width: 100%;
+  padding: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 10px;
+  border: none;
+  background: #4a7fd4;
+  color: #fff;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+.big-btn:hover {
+  background: #3b6fc4;
+}
+
+.big-btn:active {
+  transform: scale(.98);
+}
+
+.big-btn.dark {
+  background: #374151;
+}
+
+.big-btn.dark:hover {
+  background: #1f2937;
+}
+
+.mini-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.mini-lbl {
+  font-size: 10px;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  margin-bottom: 3px;
+}
+
+.mini-val {
+  font-size: 18px;
+  font-weight: 600;
+  font-family: 'Courier New',monospace;
+  color: #1e293b;
+}
+
+.mini-val.pass-c {
+  color: #15803d;
+}
+
+.mini-val.fail-c {
+  color: #dc2626;
+}
+</style>
+</head>
+<body>
+
+<!-- OVERLAY -->
+<div class="menu-overlay" id="menu-overlay" onclick="closeMenu()"></div>
+
+<!-- SLIDE PANEL -->
+<div class="menu-panel" id="menu-panel">
+  <div class="menu-panel-hdr">
+    <span><i class="ti ti-adjustments-horizontal" style="font-size:15px;vertical-align:-2px;margin-right:6px"></i>Settings &amp; Calibration</span>
+    <button class="close-btn" onclick="closeMenu()"><i class="ti ti-x"></i></button>
+  </div>
+
+  <!-- REFERENCE BLOCK VALUES -->
+  <div class="menu-sec">
+    <div class="menu-sec-title"><i class="ti ti-cube" style="font-size:12px"></i>Reference block values</div>
+    <div class="field-row">
+      <div class="field-group">
+        <label>Thin block (mm)</label>
+        <input class="field-inp" type="number" id="ref-thin-val" value="1.80" step="0.1" min="0.1" max="50" onchange="updateRefVals()">
+      </div>
+      <div class="field-group">
+        <label>Thick block (mm)</label>
+        <input class="field-inp" type="number" id="ref-thick-val" value="9.00" step="0.1" min="0.1" max="100" onchange="updateRefVals()">
+      </div>
+    </div>
+  </div>
+
+  <!-- CALIBRATION -->
+  <div class="menu-sec">
+    <div class="menu-sec-title"><i class="ti ti-focus-2" style="font-size:12px"></i>Calibration capture</div>
+    <div class="cal-btns">
+      <button class="cal-btn" id="btn-thin" onclick="captureThin()">
+        <i class="ti ti-circle-1" style="font-size:22px;color:#4a7fd4"></i>
+        <span class="cb-lbl" id="thin-label">Set thin ref</span>
+        <span class="cb-sub" id="thin-sub">Place thin block</span>
+      </button>
+      <button class="cal-btn" id="btn-thick" onclick="captureThick()">
+        <i class="ti ti-circle-2" style="font-size:22px;color:#4a7fd4"></i>
+        <span class="cb-lbl" id="thick-label">Set thick ref</span>
+        <span class="cb-sub" id="thick-sub">Place thick block</span>
+      </button>
+    </div>
+    <div class="cal-status">
+      <span class="dot pulse" id="cal-dot"></span>
+      <span id="cal-msg">Place thin block under probe, then tap above</span>
+    </div>
+    <div style="margin-top:6px;padding:6px 10px;background:#f1f5f9;border-radius:6px;border:1px solid #e2e8f0;">
+      <div style="font-size:10px;color:#9ca3af;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px">Live incoming ADC</div>
+      <span id="cal-live-adc" style="font-size:11px;font-family:'Courier New',monospace;font-weight:600;color:#6b7280">live ADC: ---</span>
+      <div style="font-size:10px;color:#9ca3af;margin-top:3px">Capture when spread &lt; 20 counts (sensor settled)</div>
+    </div>
+    <div class="reset-row">
+      <button class="outline-btn danger" onclick="resetCal()"><i class="ti ti-refresh" style="font-size:12px;vertical-align:-1px;margin-right:3px"></i>Reset calibration</button>
+    </div>
+  </div>
+
+  <!-- TOLERANCE (panel version — mirrors main card) -->
+  <div class="menu-sec">
+    <div class="menu-sec-title"><i class="ti ti-target" style="font-size:12px"></i>Tolerance settings</div>
+    <div class="field-row">
+      <div class="field-group">
+        <label>Standard thick (mm)</label>
+        <input class="field-inp" type="number" id="tol-nom-panel" value="3.00" step="0.01" onchange="syncNomFromPanel()">
+      </div>
+      <div class="field-group">
+        <label>Tolerance ± (mm)</label>
+        <input class="field-inp" type="number" id="tol-band" value="0.30" step="0.01" min="0.001" onchange="updateTol()">
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTIONS -->
+  <div class="menu-sec">
+    <div class="menu-sec-title"><i class="ti ti-settings" style="font-size:12px"></i>Options</div>
+    <div class="sound-row">
+      <span style="font-size:13px;color:#374151">Audible pass/fail</span>
+      <label class="toggle-switch">
+        <input type="checkbox" id="sound-toggle" checked onchange="toggleSound()">
+        <div class="toggle-track"></div>
+        <div class="toggle-thumb"></div>
+      </label>
+    </div>
+    <div class="sound-row" style="border-top:1px solid #f1f5f9;padding-top:8px">
+      <span style="font-size:13px;color:#374151">Demo mode</span>
+      <label class="toggle-switch">
+        <input type="checkbox" id="demo-toggle" checked onchange="toggleDemoSwitch()">
+        <div class="toggle-track"></div>
+        <div class="toggle-thumb"></div>
+      </label>
+    </div>
+    <div style="margin-top:12px">
+      <button class="big-btn dark" id="conn-btn-menu" onclick="connectSerial()">
+        <i class="ti ti-plug" style="font-size:13px;vertical-align:-1px;margin-right:5px"></i>Connect serial port
+      </button>
+    </div>
+  </div>
+
+  <!-- PART COUNTER -->
+  <div class="menu-sec">
+    <div class="menu-sec-title"><i class="ti ti-clipboard-list" style="font-size:12px"></i>Part counter</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px">
+      <div class="mini-box"><div class="mini-lbl">Pass</div><div class="mini-val pass-c" id="cnt-pass">0</div></div>
+      <div class="mini-box"><div class="mini-lbl">Fail</div><div class="mini-val fail-c" id="cnt-fail">0</div></div>
+      <div class="mini-box"><div class="mini-lbl">Yield</div><div class="mini-val" id="cnt-yield">—</div></div>
+    </div>
+    <button class="big-btn" onclick="logPart()"><i class="ti ti-plus" style="font-size:13px;vertical-align:-1px;margin-right:4px"></i>Count this reading</button>
+    <div class="reset-row"><button class="outline-btn danger" onclick="resetCounter()"><i class="ti ti-refresh" style="font-size:12px;vertical-align:-1px;margin-right:3px"></i>Reset counter</button></div>
+  </div>
+
+  <!-- ADC DEBUG -->
+  <div class="menu-sec" style="border-bottom:none">
+    <div class="menu-sec-title"><i class="ti ti-cpu" style="font-size:12px"></i>ADC debug</div>
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
+      <div class="mini-box"><div class="mini-lbl">Raw ADC</div><div class="mini-val" id="val-raw" style="font-size:16px">---</div></div>
+      <div class="mini-box"><div class="mini-lbl">Counts/mm</div><div class="mini-val" id="val-cpm" style="font-size:16px">---</div></div>
+      <div class="mini-box"><div class="mini-lbl">Thin ref ADC</div><div class="mini-val" id="cal-thin-disp" style="font-size:16px">---</div></div>
+      <div class="mini-box"><div class="mini-lbl">Thick ref ADC</div><div class="mini-val" id="cal-thick-disp" style="font-size:16px">---</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ MAIN CARD ═══════════════════════════ -->
+<div class="gauge-card">
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="hdr-title">
+      <i class="ti ti-ruler-2" style="font-size:17px"></i>
+      LVDT Thickness Gauge
+    </div>
+    <div class="hdr-right">
+      <span class="status-pill" id="status-pill">WAITING</span>
+      <button class="menu-btn" onclick="openMenu()" aria-label="Open settings">
+        <div class="menu-line"></div><div class="menu-line"></div><div class="menu-line"></div>
+      </button>
+    </div>
+  </div>
+
+  <!-- CONN ROW -->
+  <div class="conn-row">
+    <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#6b7280">
+      <span class="dot pulse" id="conn-dot"></span>
+      <span id="conn-status-txt">not connected</span>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button class="demo-chip on" id="demo-chip" onclick="toggleDemoChip()">demo on</button>
+      <button class="conn-btn" id="conn-btn" onclick="connectSerial()">
+        <i class="ti ti-plug" style="font-size:12px"></i> Connect
+      </button>
+    </div>
+  </div>
+
+  <!-- PASS/FAIL BANNER -->
+  <div class="pf-banner" id="pf-banner">
+    <i class="ti ti-circle-dashed" id="pf-icon" style="font-size:16px"></i>
+    <span id="pf-text">Awaiting measurement</span>
+  </div>
+
+  <!-- MAIN THICKNESS DISPLAY -->
+  <div class="thickness-block">
+    <div class="thickness-label">Actual Thickness</div>
+    <div>
+      <span class="thickness-value" id="val-mm">00.00</span><span class="thickness-unit">mm</span>
+    </div>
+    <div class="um-row" id="val-um-row">— µm</div>
+  </div>
+
+  <div class="divider" style="margin-bottom:12px"></div>
+
+  <!-- SPEC ROWS — nominal and tolerance are both editable inline -->
+  <div class="specs">
+    <div class="spec-row">
+      <span class="spec-key">Standard Thick</span>
+      <span class="spec-val">
+        <span class="nom-edit-wrap">
+          : <input class="nom-inp" type="number" id="nom-inline" value="3.00" step="0.01" min="0.01" title="Edit standard thickness" onchange="syncNomFromInline()">
+          <span class="nom-unit">mm</span>
+          <i class="ti ti-pencil" style="font-size:11px;color:#94a3b8;margin-left:2px" title="Editable"></i>
+        </span>
+      </span>
+    </div>
+    <div class="spec-row">
+      <span class="spec-key">Thickness Tolerance</span>
+      <span class="spec-val">
+        <span class="nom-edit-wrap">
+          ± <input class="tol-inp" type="number" id="tol-inline" value="0.30" step="0.01" min="0.001" title="Edit tolerance" onchange="syncTolFromInline()">
+          <span class="nom-unit">mm</span>
+          <i class="ti ti-pencil" style="font-size:11px;color:#f59e0b;margin-left:2px" title="Editable"></i>
+        </span>
+      </span>
+    </div>
+    <div class="spec-row">
+      <span class="spec-key">Max. Allowed Thickness</span>
+      <span class="spec-val hi" id="disp-hi">: 03.30 mm</span>
+    </div>
+    <div class="spec-row">
+      <span class="spec-key">Min. Allowed Thickness</span>
+      <span class="spec-val lo" id="disp-lo">: 02.70 mm</span>
+    </div>
+  </div>
+
+  <div class="divider-heavy" style="margin-bottom:2px"></div>
+  <div class="divider-accent" style="margin-bottom:12px"></div>
+
+  <!-- RANGE BAR -->
+  <div class="range-section">
+    <div class="range-labels">
+      <span id="range-lo-lbl">1.80 mm</span>
+      <span class="range-center-lbl" id="range-pct-lbl">—</span>
+      <span id="range-hi-lbl">9.00 mm</span>
+    </div>
+    <div class="bar-track">
+      <div class="tol-zone" id="tol-zone"></div>
+      <div class="tol-marker" id="tol-lo"></div>
+      <div class="tol-marker" id="tol-hi"></div>
+      <div class="bar-fill" id="bar"></div>
+    </div>
+  </div>
+
+  <!-- LIVE CHART -->
+  <div class="chart-section">
+    <div class="chart-header">
+      <div class="chart-title"><i class="ti ti-chart-line" style="font-size:13px"></i>Live thickness chart</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="chart-legend">
+          <span><span class="legend-dot" style="background:#4a7fd4"></span>Actual</span>
+          <span><span class="legend-dot" style="background:#dc2626"></span>Max</span>
+          <span><span class="legend-dot" style="background:#2563eb"></span>Min</span>
+        </div>
+        <button class="chart-clear-btn" onclick="clearChart()">Clear</button>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="chart"></canvas>
+    </div>
+  </div>
+
+  <!-- LOG -->
+  <div class="log-section">
+    <div class="log-lbl"><i class="ti ti-terminal-2" style="font-size:12px"></i>Serial log</div>
+    <div class="log" id="log"></div>
+  </div>
+
+  <!-- STATUS BAR -->
+  <div class="status-bar">
+    <span id="last-upd">no data yet</span>
+    <span id="cal-badge-main" style="font-size:11px;color:#f59e0b;font-weight:500">not calibrated</span>
+  </div>
+
+</div><!-- end gauge-card -->
+
+<script>
+/* ──────────────────────────────────────────────
+   STATE
+────────────────────────────────────────────── */
+let THIN_MM=1.8, THICK_MM=9.0;
+let thinADC=null, thickADC=null, calibrated=false;
+let currentRAW=null, currentMM=null;
+let demoOn=true, demoTimer=null, demoT=0;
+let serialPort=null, serialReader=null, serialActive=false;
+let soundOn=true, audioCtx=null;
+let cntPass=0, cntFail=0;
+let lastPassFail=null;
+let nomMM=3.0, tolMM=0.30;
+
+/* ──────────────────────────────────────────────
+   DEMO AUTO-CALIBRATION
+   When demo starts, immediately set synthetic thin/thick ADC values
+   so the display shows real mm readings without manual calibration.
+────────────────────────────────────────────── */
+function demoCalibrateIfNeeded() {
+  if (!calibrated) {
+    calBuf = [];  // clear any stale samples
+    thinADC  = 800;
+    thickADC = 200;
+    calibrated = true;
+    addLog('demo: auto-calibrated (thin ADC=800, thick ADC=200)', 'info');
+    updateCalUI();
+  }
+}
+
+/* ──────────────────────────────────────────────
+   CHART
+────────────────────────────────────────────── */
+const CHART_MAX=80;
+let chartData=[];
+
+const canvas=document.getElementById('chart');
+const ctx2d=canvas.getContext('2d');
+
+function resizeCanvas(){
+  const wrap=canvas.parentElement;
+  canvas.width=wrap.clientWidth*window.devicePixelRatio||wrap.clientWidth;
+  canvas.height=180*window.devicePixelRatio||180;
+  canvas.style.width=wrap.clientWidth+'px';
+  canvas.style.height='180px';
+  drawChart();
+}
+
+function clearChart(){chartData=[];drawChart();}
+
+function pushChart(actual){
+  chartData.push({actual, hi:nomMM+tolMM, lo:nomMM-tolMM});
+  if(chartData.length>CHART_MAX)chartData.shift();
+  drawChart();
+}
+
+function drawChart(){
+  const W=canvas.width, H=canvas.height;
+  const dpr=window.devicePixelRatio||1;
+  ctx2d.clearRect(0,0,W,H);
+
+  const pad={t:16*dpr, b:28*dpr, l:44*dpr, r:14*dpr};
+  const cw=W-pad.l-pad.r, ch=H-pad.t-pad.b;
+
+  const allVals=chartData.map(d=>d.actual).filter(v=>v!==null&&v!==undefined);
+  let yMin=THIN_MM, yMax=THICK_MM;
+  if(allVals.length){
+    const dataMin=Math.min(...allVals, nomMM-tolMM);
+    const dataMax=Math.max(...allVals, nomMM+tolMM);
+    const pad2=(dataMax-dataMin)*0.15||0.5;
+    yMin=Math.min(yMin,dataMin-pad2);
+    yMax=Math.max(yMax,dataMax+pad2);
+  }
+  const yRange=yMax-yMin||1;
+  const toY=v=>pad.t+ch-(((v-yMin)/yRange)*ch);
+  const toX=i=>pad.l+(i/(Math.max(chartData.length-1,1)))*cw;
+
+  // background
+  ctx2d.fillStyle='#f8fafc';
+  ctx2d.fillRect(0,0,W,H);
+
+  // grid lines + Y axis labels — larger, darker font
+  ctx2d.strokeStyle='#dde3ec';
+  ctx2d.lineWidth=dpr;
+  const gridSteps=5;
+  for(let g=0;g<=gridSteps;g++){
+    const y=pad.t+(ch/gridSteps)*g;
+    ctx2d.beginPath();ctx2d.moveTo(pad.l,y);ctx2d.lineTo(pad.l+cw,y);ctx2d.stroke();
+    const val=yMax-(g/gridSteps)*yRange;
+    ctx2d.fillStyle='#374151';
+    ctx2d.font=`bold ${10*dpr}px system-ui, sans-serif`;
+    ctx2d.textAlign='right';
+    ctx2d.fillText(val.toFixed(2),pad.l-6*dpr,y+4*dpr);
+  }
+
+  // vertical axis line
+  ctx2d.strokeStyle='#cbd5e1';
+  ctx2d.lineWidth=dpr;
+  ctx2d.beginPath();ctx2d.moveTo(pad.l,pad.t);ctx2d.lineTo(pad.l,pad.t+ch);ctx2d.stroke();
+
+  if(chartData.length<2){
+    ctx2d.fillStyle='#94a3b8';
+    ctx2d.font=`${12*dpr}px system-ui, sans-serif`;
+    ctx2d.textAlign='center';
+    ctx2d.fillText('Awaiting data…',W/2,H/2);
+    return;
+  }
+
+  // tolerance band fill
+  const hiY=toY(nomMM+tolMM), loY=toY(nomMM-tolMM);
+  ctx2d.fillStyle='rgba(37,99,235,.08)';
+  ctx2d.fillRect(pad.l,Math.min(hiY,loY),cw,Math.abs(loY-hiY));
+
+  // MAX line (dashed red) — thicker
+  ctx2d.setLineDash([5*dpr,3*dpr]);
+  ctx2d.strokeStyle='#dc2626';ctx2d.lineWidth=2*dpr;
+  ctx2d.beginPath();
+  chartData.forEach((d,i)=>{i===0?ctx2d.moveTo(toX(i),toY(d.hi)):ctx2d.lineTo(toX(i),toY(d.hi));});
+  ctx2d.stroke();
+
+  // MIN line (dashed blue) — thicker
+  ctx2d.strokeStyle='#2563eb';
+  ctx2d.beginPath();
+  chartData.forEach((d,i)=>{i===0?ctx2d.moveTo(toX(i),toY(d.lo)):ctx2d.lineTo(toX(i),toY(d.lo));});
+  ctx2d.stroke();
+  ctx2d.setLineDash([]);
+
+  // ACTUAL line + gradient fill
+  const grad=ctx2d.createLinearGradient(0,pad.t,0,pad.t+ch);
+  grad.addColorStop(0,'rgba(74,127,212,.25)');
+  grad.addColorStop(1,'rgba(74,127,212,.0)');
+  ctx2d.fillStyle=grad;
+  ctx2d.beginPath();
+  ctx2d.moveTo(toX(0),toY(chartData[0].actual));
+  chartData.forEach((d,i)=>{if(i>0)ctx2d.lineTo(toX(i),toY(d.actual));});
+  ctx2d.lineTo(toX(chartData.length-1),pad.t+ch);
+  ctx2d.lineTo(toX(0),pad.t+ch);
+  ctx2d.closePath();
+  ctx2d.fill();
+
+  ctx2d.strokeStyle='#4a7fd4';ctx2d.lineWidth=2.5*dpr;
+  ctx2d.lineJoin='round';
+  ctx2d.beginPath();
+  chartData.forEach((d,i)=>{
+    const x=toX(i), y=toY(d.actual);
+    i===0?ctx2d.moveTo(x,y):ctx2d.lineTo(x,y);
+  });
+  ctx2d.stroke();
+
+  // last point dot
+  const last=chartData[chartData.length-1];
+  const inTol=last.actual>=last.lo&&last.actual<=last.hi;
+  ctx2d.beginPath();
+  ctx2d.arc(toX(chartData.length-1),toY(last.actual),5*dpr,0,Math.PI*2);
+  ctx2d.fillStyle=inTol?'#22c55e':'#ef4444';
+  ctx2d.fill();
+  ctx2d.strokeStyle='#fff';ctx2d.lineWidth=1.5*dpr;
+  ctx2d.stroke();
+
+  // X-axis label
+  ctx2d.fillStyle='#374151';
+  ctx2d.font=`bold ${9*dpr}px system-ui, sans-serif`;
+  ctx2d.textAlign='left';
+  ctx2d.fillText('last '+chartData.length+' readings', pad.l+4*dpr, H-6*dpr);
+
+  // Y-axis unit label
+  ctx2d.save();
+  ctx2d.translate(10*dpr,H/2);
+  ctx2d.rotate(-Math.PI/2);
+  ctx2d.fillStyle='#374151';
+  ctx2d.font=`bold ${9*dpr}px system-ui, sans-serif`;
+  ctx2d.textAlign='center';
+  ctx2d.fillText('mm',0,0);
+  ctx2d.restore();
+}
+
+window.addEventListener('resize',()=>resizeCanvas());
+
+/* ──────────────────────────────────────────────
+   MENU
+────────────────────────────────────────────── */
+function openMenu(){
+  document.getElementById('menu-panel').classList.add('open');
+  document.getElementById('menu-overlay').classList.add('open');
+}
+function closeMenu(){
+  document.getElementById('menu-panel').classList.remove('open');
+  document.getElementById('menu-overlay').classList.remove('open');
+}
+
+/* ──────────────────────────────────────────────
+   AUDIO
+────────────────────────────────────────────── */
+function getAudio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+function beepPass(){try{const a=getAudio(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.setValueAtTime(.16,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.18);o.start();o.stop(a.currentTime+.18);}catch(e){}}
+function beepFail(){try{const a=getAudio(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=200;g.gain.setValueAtTime(.2,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.28);o.start();o.stop(a.currentTime+.28);}catch(e){}}
+function toggleSound(){soundOn=document.getElementById('sound-toggle').checked;}
+
+/* ──────────────────────────────────────────────
+   LOG
+────────────────────────────────────────────── */
+function addLog(t,cls){
+  const log=document.getElementById('log');
+  const el=document.createElement('div');
+  el.className='ll '+(cls||'');
+  el.textContent=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' › '+t;
+  log.appendChild(el);
+  while(log.children.length>80)log.removeChild(log.firstChild);
+  log.scrollTop=log.scrollHeight;
+}
+
+/* ──────────────────────────────────────────────
+   STATUS PILL
+────────────────────────────────────────────── */
+function setStatusPill(s){
+  const p=document.getElementById('status-pill');
+  const d=document.getElementById('conn-dot');
+  if(s==='ok'){p.className='status-pill ok';p.textContent='PASS';d.className='dot ok';}
+  else if(s==='bad'){p.className='status-pill bad';p.textContent='FAIL';d.className='dot bad';}
+  else if(s==='live'){p.className='status-pill ok';p.textContent='LIVE';d.className='dot ok';}
+  else{p.className='status-pill';p.textContent='WAITING';d.className='dot pulse';}
+}
+
+/* ──────────────────────────────────────────────
+   TOLERANCE + NOMINAL SYNC
+────────────────────────────────────────────── */
+function fmtSpec(v){return ': '+(v<10?'0':'')+v.toFixed(2)+' mm';}
+
+function updateTol(){
+  tolMM=parseFloat(document.getElementById('tol-band').value)||0.30;
+  const lo=nomMM-tolMM, hi=nomMM+tolMM;
+  document.getElementById('disp-hi').textContent=fmtSpec(hi);
+  document.getElementById('disp-lo').textContent=fmtSpec(lo);
+  // keep inline tol input in sync
+  document.getElementById('tol-inline').value=tolMM.toFixed(2);
+  updateBarMarkers(currentMM);
+}
+
+// Called when inline card nominal input changes
+function syncNomFromInline(){
+  const v=parseFloat(document.getElementById('nom-inline').value);
+  if(isNaN(v)||v<=0)return;
+  nomMM=v;
+  document.getElementById('tol-nom-panel').value=v.toFixed(2);
+  updateTol();
+  addLog('standard thickness set to '+nomMM.toFixed(2)+'mm','info');
+}
+
+// Called when panel nominal input changes
+function syncNomFromPanel(){
+  const v=parseFloat(document.getElementById('tol-nom-panel').value);
+  if(isNaN(v)||v<=0)return;
+  nomMM=v;
+  document.getElementById('nom-inline').value=v.toFixed(2);
+  updateTol();
+  addLog('standard thickness set to '+nomMM.toFixed(2)+'mm','info');
+}
+
+// Called when inline card tolerance input changes
+function syncTolFromInline(){
+  const v=parseFloat(document.getElementById('tol-inline').value);
+  if(isNaN(v)||v<=0)return;
+  tolMM=v;
+  document.getElementById('tol-band').value=v.toFixed(2);
+  const lo=nomMM-tolMM, hi=nomMM+tolMM;
+  document.getElementById('disp-hi').textContent=fmtSpec(hi);
+  document.getElementById('disp-lo').textContent=fmtSpec(lo);
+  updateBarMarkers(currentMM);
+  addLog('tolerance set to ±'+tolMM.toFixed(2)+'mm','info');
+}
+
+function updateBarMarkers(mm){
+  const range=THICK_MM-THIN_MM;
+  const lo=(nomMM-tolMM-THIN_MM)/range*100;
+  const hi=(nomMM+tolMM-THIN_MM)/range*100;
+  const clamp=v=>Math.min(100,Math.max(0,v));
+  document.getElementById('tol-lo').style.left=clamp(lo)+'%';
+  document.getElementById('tol-hi').style.left=clamp(hi)+'%';
+  document.getElementById('tol-zone').style.left=clamp(lo)+'%';
+  document.getElementById('tol-zone').style.width=(clamp(hi)-clamp(lo))+'%';
+  const inT=mm!==null&&mm>=(nomMM-tolMM)&&mm<=(nomMM+tolMM);
+  document.getElementById('tol-zone').style.background=
+    mm===null?'rgba(37,99,235,.18)':(inT?'rgba(37,99,235,.18)':'rgba(239,68,68,.15)');
+}
+
+/* ──────────────────────────────────────────────
+   REF VALS
+────────────────────────────────────────────── */
+function updateRefVals(){
+  const tv=parseFloat(document.getElementById('ref-thin-val').value);
+  const kv=parseFloat(document.getElementById('ref-thick-val').value);
+  if(isNaN(tv)||isNaN(kv)||tv>=kv){addLog('invalid refs — thin must be < thick','bad');return;}
+  THIN_MM=tv; THICK_MM=kv;
+  document.getElementById('range-lo-lbl').textContent=THIN_MM.toFixed(2)+' mm';
+  document.getElementById('range-hi-lbl').textContent=THICK_MM.toFixed(2)+' mm';
+  resetCal();
+  addLog('ref values: thin='+THIN_MM+'mm thick='+THICK_MM+'mm','info');
+  updateTol();
+}
+
+/* ──────────────────────────────────────────────
+   CALIBRATION
+────────────────────────────────────────────── */
+function updateCalUI(){
+  const b1=document.getElementById('btn-thin'),b2=document.getElementById('btn-thick');
+  const d=document.getElementById('cal-dot'),m=document.getElementById('cal-msg');
+  const badge=document.getElementById('cal-badge-main');
+  if(thinADC!==null){
+    b1.classList.add('set');
+    document.getElementById('thin-label').textContent='Thin ref ✓';
+    document.getElementById('thin-sub').textContent='ADC='+thinADC;
+    document.getElementById('cal-thin-disp').textContent=thinADC;
+  } else {
+    b1.classList.remove('set');
+    document.getElementById('thin-label').textContent='Set thin ref';
+    document.getElementById('thin-sub').textContent='Place '+THIN_MM.toFixed(2)+'mm block';
+    document.getElementById('cal-thin-disp').textContent='---';
+  }
+  if(thickADC!==null){
+    b2.classList.add('set');
+    document.getElementById('thick-label').textContent='Thick ref ✓';
+    document.getElementById('thick-sub').textContent='ADC='+thickADC;
+    document.getElementById('cal-thick-disp').textContent=thickADC;
+  } else {
+    b2.classList.remove('set');
+    document.getElementById('thick-label').textContent='Set thick ref';
+    document.getElementById('thick-sub').textContent='Place '+THICK_MM.toFixed(2)+'mm block';
+    document.getElementById('cal-thick-disp').textContent='---';
+  }
+  if(calibrated){
+    const cpm=((thinADC-thickADC)/(THICK_MM-THIN_MM)).toFixed(3);
+    document.getElementById('val-cpm').textContent=cpm;
+    d.className='dot ok'; m.textContent='Calibrated — measuring live';
+    badge.textContent='calibrated ✓'; badge.style.color='#15803d';
+  } else if(thinADC!==null){
+    d.className='dot pulse'; m.textContent='Now place '+THICK_MM.toFixed(2)+'mm block & tap thick ref';
+    badge.textContent='partial cal'; badge.style.color='#f59e0b';
+  } else {
+    d.className='dot'; d.style.background='#d1d5db';
+    m.textContent='Place '+THIN_MM.toFixed(2)+'mm block then tap thin ref';
+    badge.textContent='not calibrated'; badge.style.color='#f59e0b';
+  }
+}
+/* Capture buffer: hold the last 8 serial samples for averaging.
+   This prevents a single noisy sample from poisoning calibration. */
+const CAL_BUF_SIZE = 8;
+let calBuf = [];   // rolling buffer of recent raw ADC values
+
+function updateLiveCalDisplay(raw){
+  // Rolling buffer
+  calBuf.push(raw);
+  if(calBuf.length > CAL_BUF_SIZE) calBuf.shift();
+  // Update the live readout in the cal-status area
+  const el = document.getElementById('cal-live-adc');
+  if(el){
+    const avg = Math.round(calBuf.reduce((a,b)=>a+b,0)/calBuf.length);
+    const spread = calBuf.length > 1 ? Math.max(...calBuf)-Math.min(...calBuf) : 0;
+    el.textContent = 'live ADC: ' + raw + '  avg(' + calBuf.length + '): ' + avg + '  spread: ' + spread;
+    el.style.color = spread > 20 ? '#dc2626' : '#15803d';
+  }
+}
+
+function captureAvgADC(){
+  // Returns averaged ADC from buffer, or currentRAW if buffer empty
+  if(calBuf.length === 0){
+    if(currentRAW === null) return null;
+    return currentRAW;
+  }
+  return Math.round(calBuf.reduce((a,b)=>a+b,0)/calBuf.length);
+}
+
+function captureThin(){
+  const avg = captureAvgADC();
+  if(avg === null){addLog('no ADC reading — connect serial or enable demo','bad');return;}
+  // Warn if spread is large (sensor not settled)
+  const spread = calBuf.length > 1 ? Math.max(...calBuf)-Math.min(...calBuf) : 0;
+  if(spread > 30){addLog('warning: ADC spread='+spread+' counts — sensor may not be settled','bad');}
+  thinADC = avg;
+  // Guard: if thick already set, check they're not the same
+  if(thickADC !== null){
+    if(Math.abs(thinADC - thickADC) < 5){
+      addLog('ERROR: thin ADC ('+thinADC+') ≈ thick ADC ('+thickADC+') — same block used twice? Reset and retry.','bad');
+      thinADC = null; return;
+    }
+    calibrated = true;
+  }
+  addLog('thin ref captured: ADC='+thinADC+' (avg of '+calBuf.length+' samples, spread='+spread+')','info');
+  updateCalUI();
+}
+
+function captureThick(){
+  const avg = captureAvgADC();
+  if(avg === null){addLog('no ADC reading — connect serial or enable demo','bad');return;}
+  const spread = calBuf.length > 1 ? Math.max(...calBuf)-Math.min(...calBuf) : 0;
+  if(spread > 30){addLog('warning: ADC spread='+spread+' counts — sensor may not be settled','bad');}
+  thickADC = avg;
+  if(thinADC !== null){
+    if(Math.abs(thinADC - thickADC) < 5){
+      addLog('ERROR: thick ADC ('+thickADC+') ≈ thin ADC ('+thinADC+') — same block used twice? Reset and retry.','bad');
+      thickADC = null; return;
+    }
+    calibrated = true;
+  }
+  addLog('thick ref captured: ADC='+thickADC+' (avg of '+calBuf.length+' samples, spread='+spread+')','info');
+  updateCalUI();
+}
+
+function resetCal(){
+  thinADC=null; thickADC=null; calibrated=false;
+  calBuf=[];
+  document.getElementById('val-cpm').textContent='---';
+  const el=document.getElementById('cal-live-adc');
+  if(el){el.textContent='live ADC: ---'; el.style.color='#6b7280';}
+  addLog('calibration reset','info');
+  updateCalUI();
+}
+
+/* ──────────────────────────────────────────────
+   PASS/FAIL BANNER
+────────────────────────────────────────────── */
+function updatePFBanner(inTol){
+  const bn=document.getElementById('pf-banner');
+  const ic=document.getElementById('pf-icon');
+  const tx=document.getElementById('pf-text');
+  if(inTol===null){
+    bn.className='pf-banner';ic.className='ti ti-circle-dashed';
+    tx.textContent='Awaiting measurement';setStatusPill('wait');return;
+  }
+  if(inTol){
+    bn.className='pf-banner pass';ic.className='ti ti-circle-check';
+    tx.textContent='Pass — within tolerance';setStatusPill('ok');
+  } else {
+    bn.className='pf-banner fail';ic.className='ti ti-circle-x';
+    tx.textContent='Fail — out of tolerance';setStatusPill('bad');
+  }
+}
+function checkTol(mm){
+  if(!calibrated||mm===null)return null;
+  return mm>=(nomMM-tolMM)&&mm<=(nomMM+tolMM);
+}
+
+/* ──────────────────────────────────────────────
+   PART COUNTER
+────────────────────────────────────────────── */
+function logPart(){
+  if(currentMM===null){addLog('no measurement','bad');return;}
+  const it=checkTol(currentMM);
+  if(it===null){addLog('calibrate first','bad');return;}
+  if(it){cntPass++;addLog('PASS '+currentMM.toFixed(3)+'mm','ok');}
+  else{cntFail++;addLog('FAIL '+currentMM.toFixed(3)+'mm','bad');}
+  updateCounterUI();
+  if(soundOn){it?beepPass():beepFail();}
+}
+function updateCounterUI(){
+  document.getElementById('cnt-pass').textContent=cntPass;
+  document.getElementById('cnt-fail').textContent=cntFail;
+  const tot=cntPass+cntFail;
+  document.getElementById('cnt-yield').textContent=tot>0?((cntPass/tot*100).toFixed(1)+'%'):'—';
+}
+function resetCounter(){cntPass=0;cntFail=0;updateCounterUI();addLog('counter reset','info');}
+
+/* ──────────────────────────────────────────────
+   DISPLAY UPDATE
+────────────────────────────────────────────── */
+function fmtMM(v){return (v<10?'0':'')+v.toFixed(3);}
+
+function updateDisplay(raw,mm,inRange){
+  currentRAW=raw; currentMM=mm;
+  document.getElementById('val-raw').textContent=raw!==null?raw:'---';
+  const mEl=document.getElementById('val-mm');
+  if(mm!==null){
+    const inTol=checkTol(mm);
+    mEl.textContent=fmtMM(mm);
+    document.getElementById('val-um-row').textContent=Math.round(mm*1000)+' µm';
+    mEl.className='thickness-value '+(inTol===null?(inRange?'ok':'bad'):(inTol?'ok':'bad'));
+    const pct=Math.min(100,Math.max(0,((mm-THIN_MM)/(THICK_MM-THIN_MM))*100));
+    document.getElementById('bar').style.width=pct+'%';
+    document.getElementById('bar').className='bar-fill'+(inRange?'':' bad');
+    document.getElementById('range-pct-lbl').textContent=pct.toFixed(1)+'%';
+    updateBarMarkers(mm);
+    pushChart(mm);
+    if(inTol!==null&&inTol!==lastPassFail){
+      updatePFBanner(inTol);
+      if(soundOn){inTol?beepPass():beepFail();}
+      lastPassFail=inTol;
+    } else if(inTol!==null){updatePFBanner(inTol);}
+    else{setStatusPill('live');}
+  } else {
+    mEl.textContent='00.000'; mEl.className='thickness-value';
+    document.getElementById('val-um-row').textContent='— µm';
+    document.getElementById('bar').style.width='0%';
+    document.getElementById('range-pct-lbl').textContent='—';
+    updatePFBanner(null); lastPassFail=null;
+  }
+  document.getElementById('last-upd').textContent='updated '+new Date().toLocaleTimeString();
+}
+
+/* ──────────────────────────────────────────────
+   SERIAL PARSING
+   Regex accepts signed integers and floats: RAW:-123  RAW:512.0  RAW:1023
+────────────────────────────────────────────── */
+function parseLine(line){
+  line=line.trim(); if(!line)return;
+  const rawM=line.match(/RAW:\s*(-?\d+(?:\.\d+)?)/i);
+  if(rawM){
+    const raw=Math.round(parseFloat(rawM[1]));
+    if(isNaN(raw)){addLog('bad RAW parse: '+line,'bad');return;}
+    currentRAW=raw;
+    document.getElementById('val-raw').textContent=raw;
+    // always update the live-cal display even before calibrated
+    updateLiveCalDisplay(raw);
+    if(calibrated){
+      const cpm=(thinADC-thickADC)/(THICK_MM-THIN_MM);
+      if(Math.abs(cpm)<0.001){addLog('cal error: thin/thick ADC too close (Δ<0.001 counts/mm)','bad');return;}
+      const mm=(thinADC-raw)/cpm+THIN_MM;
+      updateDisplay(raw,mm,mm>=THIN_MM&&mm<=THICK_MM);
+      if(Math.random()<.1)addLog('RAW:'+raw+' → '+mm.toFixed(3)+'mm',(mm>=THIN_MM&&mm<=THICK_MM)?'ok':'bad');
+    } else {
+      document.getElementById('last-upd').textContent='updated '+new Date().toLocaleTimeString();
+    }
+  } else if(line.length>0 && !line.startsWith('//')){
+    // Log unrecognised lines at low rate so the user can see what's arriving
+    if(Math.random()<.05) addLog('serial (unmatched): '+line.slice(0,60),'info');
+  }
+}
+
+/* ──────────────────────────────────────────────
+   DEMO
+────────────────────────────────────────────── */
+function demoTick(){
+  demoT+=0.04;
+  // Sinusoidal sweep: centre around nominal, ±2mm swing, plus noise
+  const centreADC = thinADC - (nomMM - THIN_MM) * ((thinADC - thickADC) / (THICK_MM - THIN_MM));
+  const swingCounts = 2.0 * ((thinADC - thickADC) / (THICK_MM - THIN_MM));
+  const raw = Math.round(
+    Math.max(thickADC, Math.min(thinADC,
+      centreADC + swingCounts * Math.sin(demoT) + 8 * (Math.random() - 0.5)
+    ))
+  );
+  currentRAW = raw;
+  document.getElementById('val-raw').textContent = raw;
+  const cpm = (thinADC - thickADC) / (THICK_MM - THIN_MM);
+  const mm  = (thinADC - raw) / cpm + THIN_MM;
+  updateDisplay(raw, mm, mm >= THIN_MM && mm <= THICK_MM);
+}
+
+function toggleDemo(){
+  demoOn=!demoOn;
+  _applyDemoState();
+}
+function toggleDemoSwitch(){
+  demoOn=document.getElementById('demo-toggle').checked;
+  _applyDemoState();
+}
+function toggleDemoChip(){
+  demoOn=!demoOn;
+  document.getElementById('demo-toggle').checked=demoOn;
+  _applyDemoState();
+}
+function _applyDemoState(){
+  const chip=document.getElementById('demo-chip');
+  chip.textContent=demoOn?'demo on':'demo off';
+  chip.className=demoOn?'demo-chip on':'demo-chip';
+  if(demoOn){
+    demoCalibrateIfNeeded();
+    demoTimer=setInterval(demoTick,300);
+  } else {
+    clearInterval(demoTimer);
+    demoTimer=null;
+  }
+}
+
+/* ──────────────────────────────────────────────
+   SERIAL
+────────────────────────────────────────────── */
+async function connectSerial(){
+  if(serialActive){disconnectSerial();return;}
+  if(!('serial' in navigator)){addLog('Web Serial not supported — use Chrome or Edge','bad');return;}
+  try{
+    serialPort=await navigator.serial.requestPort();
+    await serialPort.open({baudRate:115200});
+    serialActive=true;
+    calBuf=[];  // discard any demo samples from the buffer
+    if(demoOn){demoOn=false;clearInterval(demoTimer);demoTimer=null;document.getElementById('demo-chip').textContent='demo off';document.getElementById('demo-chip').className='demo-chip';document.getElementById('demo-toggle').checked=false;}
+    document.getElementById('conn-btn').className='conn-btn connected';
+    document.getElementById('conn-btn').innerHTML='<i class="ti ti-plug-x" style="font-size:12px"></i> Disconnect';
+    document.getElementById('conn-btn-menu').innerHTML='<i class="ti ti-plug-x" style="font-size:13px;vertical-align:-1px;margin-right:5px"></i>Disconnect';
+    document.getElementById('conn-status-txt').textContent='connected — 115200 baud';
+    document.getElementById('conn-dot').className='dot ok';
+    addLog('serial port opened','info');
+    readSerial();
+  }catch(e){addLog('connection failed: '+e.message,'bad');}
+}
+async function disconnectSerial(){
+  serialActive=false;
+  try{if(serialReader){await serialReader.cancel();serialReader=null;}}catch(e){}
+  try{if(serialPort){await serialPort.close();serialPort=null;}}catch(e){}
+  document.getElementById('conn-btn').className='conn-btn';
+  document.getElementById('conn-btn').innerHTML='<i class="ti ti-plug" style="font-size:12px"></i> Connect';
+  document.getElementById('conn-btn-menu').innerHTML='<i class="ti ti-plug" style="font-size:13px;vertical-align:-1px;margin-right:5px"></i>Connect serial port';
+  document.getElementById('conn-status-txt').textContent='not connected';
+  document.getElementById('conn-dot').className='dot pulse';
+  addLog('disconnected','info');
+}
+async function readSerial(){
+  const decoder=new TextDecoderStream();
+  serialPort.readable.pipeTo(decoder.writable);
+  const reader=decoder.readable.getReader();
+  serialReader=reader; let buf='';
+  try{
+    while(serialActive){
+      const{value,done}=await reader.read();
+      if(done)break;
+      buf+=value;
+      const lines=buf.split('\n'); buf=lines.pop();
+      lines.forEach(l=>{if(l.trim())parseLine(l);});
+    }
+  }catch(e){if(serialActive)addLog('read error: '+e.message,'bad');}
+}
+
+/* ──────────────────────────────────────────────
+   INIT
+────────────────────────────────────────────── */
+updateCalUI();
+updateTol();
+updateBarMarkers(null);
+setTimeout(resizeCanvas, 50);
+
+// Start demo with auto-calibration
+demoCalibrateIfNeeded();
+demoTimer = setInterval(demoTick, 300);
+addLog('ready — demo mode active, auto-calibrated', 'info');
+addLog('open ☰ menu to adjust calibration or connect serial', 'info');
+</script>
+</body>
+</html>
